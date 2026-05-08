@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GreenCity Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Pacifico&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="dashboard-body">
+    <main class="dashboard-shell">
+      <section class="dashboard-header">
+        <div>
+          <p class="eyebrow dashboard-eyebrow">Operational View</p>
+          <h1>GreenCity Intelligence</h1>
+          <p class="dashboard-script">Planning for a cleaner urban future</p>
+          <p>
+            Switch between traffic, energy, population, AQI, and AI recommendations. Each panel pulls live outputs
+            from the Flask analytics API.
+          </p>
+        </div>
+        <a class="secondary-link" href="/dash/" target="_blank" rel="noreferrer">Open Full Dash Analytics</a>
+      </section>
+
+      <section class="control-band">
+        <button class="nav-button active" data-view="traffic">Traffic</button>
+        <button class="nav-button" data-view="energy">Energy</button>
+        <button class="nav-button" data-view="population">Population</button>
+        <button class="nav-button" data-view="aqi">AQI</button>
+        <button class="nav-button" data-view="recommendations">AI Recommendations</button>
+      </section>
+
+      <section class="dashboard-grid">
+        <div class="panel panel-wide">
+          <div class="panel-topbar">
+            <div>
+              <h2 id="panel-title">Traffic Analytics</h2>
+              <p id="panel-subtitle">Cluster-level mobility patterns and predicted traffic density.</p>
+            </div>
+            <div class="export-controls" id="export-controls">
+              <label for="export-format">Export</label>
+              <select id="export-format">
+                <option value="png">PNG</option>
+                <option value="jpeg">JPEG</option>
+                <option value="jpg">JPG</option>
+              </select>
+              <button id="download-chart" class="download-button">Download</button>
+            </div>
+          </div>
+          <div id="chart-primary" class="chart-host"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-topbar">
+            <div>
+              <h2>Supporting View</h2>
+              <p id="secondary-subtitle">Comparative metrics for the selected domain.</p>
+            </div>
+          </div>
+          <div id="chart-secondary" class="chart-host"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-topbar">
+            <div>
+              <h2>Key Metrics</h2>
+              <p>High-signal indicators pulled from the model output.</p>
+            </div>
+          </div>
+          <div id="metric-cards" class="metric-grid"></div>
+        </div>
+
+        <div class="panel panel-tall">
+          <div class="panel-topbar">
+            <div>
+              <h2>AI Insight Feed</h2>
+              <p>Rule-based and model-assisted recommendations for city operations.</p>
+            </div>
+          </div>
+          <div id="insight-list" class="insight-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/script.js"></script>
+  </body>
+</html>
