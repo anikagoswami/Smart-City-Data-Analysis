@@ -1,118 +1,140 @@
 # GreenCity Intelligence Platform
 
-GreenCity Intelligence Platform is a full-stack urban analytics project that combines Flask, Dash, Plotly, and machine learning models to analyze traffic, air quality, energy consumption, and population trends from CSV datasets.
+GreenCity is a full-stack urban analytics platform that reads real city datasets and displays insights across traffic, energy consumption, air quality, and population growth. It uses machine learning models to identify patterns and forecast trends, and presents everything through an interactive dashboard with charts and AI-generated recommendations for city planners.
+
+---
+
+## What it does
+
+- **Traffic** — Clusters traffic behaviour into groups using KMeans, then forecasts future traffic density with an LSTM model. The dashboard shows cluster distribution, average density per cluster, and speed metrics.
+- **Energy** — Predicts energy consumption per building type using a Random Forest model. Shows actual consumption vs. predicted demand side by side.
+- **Population** — Builds a population growth timeline from citizen-level data and forecasts the next 5 years using Linear Regression.
+- **AQI (Air Quality)** — Aggregates daily pollutant readings and forecasts AQI for the next 30 days using XGBoost. Shows historical trends alongside the forecast.
+- **AI Recommendations** — Combines rule-based threshold checks with model outputs to generate actionable guidance (e.g. high AQI triggers pollution-control advice, high traffic density triggers route optimization advice).
+
+---
 
 ## Project structure
 
-```text
+```
 GreenCity/
-|-- data/
-|   |-- traffic.csv
-|   |-- aqi.csv
-|   |-- population.csv
-|   |-- energy.csv
-|-- backend/
-|   |-- app.py
-|   |-- models/
-|   |   |-- traffic_model.py
-|   |   |-- energy_model.py
-|   |   |-- population_model.py
-|   |   |-- aqi_model.py
-|   |-- utils/
-|   |   |-- preprocessing.py
-|   |   |-- recommendations.py
-|-- frontend/
-|   |-- index.html
-|   |-- dashboard.html
-|   |-- styles.css
-|   |-- script.js
-|-- requirements.txt
-|-- README.md
+├── data/
+│   ├── traffic.csv
+│   ├── aqi.csv
+│   ├── population.csv
+│   └── energy.csv
+├── backend/
+│   ├── app.py
+│   ├── models/
+│   │   ├── traffic_model.py
+│   │   ├── energy_model.py
+│   │   ├── population_model.py
+│   │   └── aqi_model.py
+│   └── utils/
+│       ├── preprocessing.py
+│       ├── evaluation.py
+│       └── recommendations.py
+├── frontend/
+│   ├── index.html
+│   ├── dashboard.html
+│   ├── styles.css
+│   └── script.js
+├── requirements.txt
+└── README.md
 ```
 
-## Features
+---
 
-- Flask backend that serves API endpoints and frontend pages.
-- Dash analytics workspace at `/dash/` with interactive visualizations.
-- Population trend forecasting with Linear Regression.
-- Energy demand modeling with Random Forest Regressor.
-- Traffic clustering with KMeans and time-series forecasting with TensorFlow LSTM.
-- AQI forecasting with XGBoost Regressor.
-- Rule-based and model-assisted recommendations for city planners.
+## Tech stack
 
-## Data handling
+| Layer | Technology |
+|---|---|
+| Backend | Python, Flask |
+| Analytics workspace | Dash (Plotly) |
+| ML models | scikit-learn, TensorFlow/Keras, XGBoost |
+| Data processing | pandas, NumPy |
+| Frontend charts | Plotly.js |
+| Styling | Custom CSS |
 
-The preprocessing layer uses `pandas` and `numpy` for:
+---
 
-- Missing value treatment using median or mode imputation.
-- Date parsing for AQI data.
-- Scaling and normalization where needed.
-- Categorical encoding for model-ready features.
+## Setup and running
 
-## Model notes
+**1. Clone the repository**
+```bash
+git clone https://github.com/YOUR_USERNAME/GreenCity.git
+cd GreenCity
+```
 
-### Population model
+**2. Create and activate a virtual environment**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
 
-The provided population dataset is citizen-level and does not include an explicit time column. The model creates yearly cohorts from ordered citizen records and derives a city population estimate trend before fitting Linear Regression. This keeps the application aligned with the supplied dataset while still producing a growth forecast.
-
-### Energy model
-
-Random Forest Regressor learns energy consumption from building type, occupancy, appliances, temperature, and day-of-week patterns. The project also derives a predicted demand figure for dashboard planning.
-
-### Traffic model
-
-KMeans identifies traffic behavior clusters using density, speed, weather, wait time, stress, and road quality indicators. An LSTM uses sequential traffic observations to forecast future traffic density.
-
-### AQI model
-
-AQI data is aggregated by date and modeled with XGBoost using pollutant measurements plus time features. The app produces both a historical fit and a 30-day forecast.
-
-## API endpoints
-
-- `/traffic`
-- `/energy`
-- `/population`
-- `/aqi`
-- `/recommendations`
-- `/dash/`
-
-## Setup
-
-1. Create and activate a virtual environment.
-2. Install dependencies:
-
+**3. Install dependencies**
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Run the backend:
-
+**4. Run the app**
 ```bash
-cd backend
-python app.py
+python backend/app.py
 ```
 
-4. Open the application in a browser:
+**5. Open in your browser**
 
-- Landing page: `http://127.0.0.1:8050/`
-- Dashboard page: `http://127.0.0.1:8050/dashboard.html`
-- Dash analytics: `http://127.0.0.1:8050/dash/`
+| Page | URL |
+|---|---|
+| Landing page | http://localhost:8050 |
+| Dashboard | http://localhost:8050/dashboard.html |
+| Dash analytics workspace | http://localhost:8050/dash/ |
 
-## Frontend behavior
+---
 
-- `index.html` is the branded landing page.
-- `dashboard.html` is the operational dashboard with buttons for Traffic, Energy, Population, AQI, and AI Recommendations.
-- Charts are rendered with Plotly and can be downloaded from the dashboard in `PNG`, `JPG`, or `JPEG` format.
+## API endpoints
+
+| Endpoint | Description |
+|---|---|
+| `GET /traffic` | Cluster data, summaries, and density forecast |
+| `GET /energy` | Building-level consumption and demand predictions |
+| `GET /population` | Historical estimates and 5-year forecast |
+| `GET /aqi` | Historical AQI readings and 30-day forecast |
+| `GET /recommendations` | AI-generated city planning recommendations |
+| `GET /dash/` | Interactive Dash analytics workspace |
+
+---
+
+## Models
+
+### Traffic
+KMeans (4 clusters) groups road segments by density, speed, weather, signal wait time, and road quality. A TensorFlow LSTM then forecasts future traffic density using a 12-step sliding window over sequential observations.
+
+### Energy
+Random Forest Regressor trained on building type, occupancy, appliances, temperature, and day-of-week features. A 1.08× scaling factor derives a peak demand figure for planning purposes.
+
+### Population
+The dataset is citizen-level with no explicit time column. The model creates yearly cohorts by grouping ordered citizen records, builds a city population estimate incorporating energy use, carbon footprint, and transport usage, then fits a Linear Regression to project forward 5 years.
+
+### AQI
+Daily pollutant readings (PM2.5, PM10, NO, NO2, CO, SO2, O3, etc.) are aggregated by date and used to train an XGBoost Regressor with time features (month, day of year, date ordinal). The 30-day forecast uses the rolling mean of the most recent 30 days of pollutant readings as input.
+
+---
 
 ## Recommendation engine
 
-Recommendations are intentionally not chat-based. The system merges threshold checks with model summaries, for example:
+The recommendation engine does not use a chat model. It combines:
+- **Threshold checks** — flags when AQI, traffic density, energy demand, or population growth exceed defined limits
+- **Model summaries** — pulls forecast values from each ML model to provide context
 
-- High AQI triggers pollution-control guidance.
-- High traffic density clusters trigger route optimization guidance.
-- High predicted energy demand triggers load-balancing guidance.
-- Strong population growth triggers infrastructure expansion guidance.
+Example triggers:
+- AQI above moderate threshold → pollution-control and green-zone guidance
+- High-density traffic cluster → route optimisation and signal timing guidance
+- Peak energy demand spike → load-balancing and renewable integration guidance
+- Strong population growth forecast → infrastructure expansion guidance
 
-## Running in production
+---
 
-For production deployment, disable Flask debug mode, externalize configuration, persist trained models if startup time becomes important, and serve the Flask app behind a production WSGI server such as Gunicorn or Waitress.
+## Exporting charts
+
+From the dashboard, any chart can be downloaded using the export button. Supported formats: **PNG**, **JPG**, **JPEG**.

@@ -364,3 +364,9 @@ body {
     min-height: 280px;
   }
 }
+
+
+.metric-card-eval {
+  background: linear-gradient(180deg, rgba(86, 134, 187, 0.12), rgba(255, 255, 255, 0.96));
+  border: 1px solid rgba(0, 156, 209, 0.16);
+}

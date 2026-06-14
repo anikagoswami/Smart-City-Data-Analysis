@@ -11,7 +11,7 @@ const chartConfig = {
 const viewMeta = {
   traffic: {
     title: "Traffic Analytics",
-    subtitle: "Cluster-level mobility patterns and predicted traffic density.",
+    subtitle: "Cluster-level mobility patterns and predicted traffic density from dataset.",
   },
   energy: {
     title: "Energy Analytics",
@@ -19,11 +19,11 @@ const viewMeta = {
   },
   population: {
     title: "Population Analytics",
-    subtitle: "Estimated growth trajectory built from demographic demand signals.",
+    subtitle: "Estimated population growth trajectory and 5-year forecast.",
   },
   aqi: {
     title: "AQI Analytics",
-    subtitle: "Historical AQI levels with forward-looking air quality trends.",
+    subtitle: "Historical AQI levels and 30-day forecast trend.",
   },
   recommendations: {
     title: "AI Recommendations",
@@ -42,7 +42,8 @@ async function fetchJSON(url) {
 function updatePanelText(view) {
   document.getElementById("panel-title").textContent = viewMeta[view].title;
   document.getElementById("panel-subtitle").textContent = viewMeta[view].subtitle;
-  document.getElementById("export-controls").style.visibility = view === "recommendations" ? "hidden" : "visible";
+  document.getElementById("export-controls").style.visibility =
+    view === "recommendations" ? "hidden" : "visible";
 }
 
 function renderMetrics(items) {
@@ -50,7 +51,7 @@ function renderMetrics(items) {
   host.innerHTML = items
     .map(
       (item) => `
-        <article class="metric-card">
+        <article class="metric-card ${item.accent || ""}">
           <h3>${item.label}</h3>
           <strong>${item.value}</strong>
           <p>${item.note}</p>
@@ -78,6 +79,7 @@ function plot(targetId, figure) {
   state.latestPrimaryFigure = targetId === "chart-primary" ? figure : state.latestPrimaryFigure;
   return Plotly.newPlot(targetId, figure.data, figure.layout, chartConfig);
 }
+
 
 async function loadTraffic() {
   const data = await fetchJSON("/traffic");
@@ -114,32 +116,45 @@ async function loadTraffic() {
     },
   };
 
-  const forecastFigure = {
+  const clusterBarFigure = {
     data: [
       {
         type: "bar",
-        x: data.forecast.map((item) => `T+${item.step}`),
-        y: data.forecast.map((item) => item.predicted_density),
-        marker: { color: ["#79E381", "#48C353", "#009CD1", "#63CFEA", "#79E381", "#48C353", "#009CD1", "#63CFEA", "#79E381", "#48C353", "#009CD1", "#63CFEA"] },
+        x: data.clusters.map((c) => `Cluster ${c.cluster}`),
+        y: data.clusters.map((c) => c.traffic_density),
+        text: data.clusters.map((c) => c.traffic_density.toFixed(2)),
+        textposition: "outside",
+        marker: { color: ["#79E381", "#48C353", "#009CD1", "#63CFEA"] },
       },
     ],
     layout: {
-      title: "Predicted Traffic Density",
+      title: "Avg Traffic Density by Cluster",
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "#fffdf8",
-      xaxis: { title: "Future Step" },
-      yaxis: { title: "Predicted Density" },
+      xaxis: { title: "Cluster" },
+      yaxis: { title: "Traffic Density" },
       margin: { t: 52, r: 16, b: 56, l: 56 },
     },
   };
 
   await plot("chart-primary", clusterFigure);
-  await plot("chart-secondary", forecastFigure);
+  await plot("chart-secondary", clusterBarFigure);
+
+  const avgDensity = data.clusters.length
+    ? (data.clusters.reduce((sum, row) => sum + row.traffic_density, 0) / data.clusters.length).toFixed(2)
+    : "0";
+  const avgSpeed = data.clusters.length
+    ? (data.clusters.reduce((sum, row) => sum + row.avg_speed, 0) / data.clusters.length).toFixed(2)
+    : "0";
+  const peakDensity = data.clusters.length
+    ? Math.max(...data.clusters.map((c) => c.traffic_density)).toFixed(2)
+    : "0";
+
   renderMetrics([
-    { label: "Average Density", value: data.clusters.length ? `${Math.round(data.clusters.reduce((sum, row) => sum + row.traffic_density, 0) / data.clusters.length)}` : "0", note: "Mean density across cluster centroids." },
-    { label: "Peak Cluster", value: `${Math.max(...data.clusters.map((row) => row.traffic_density)).toFixed(2)}`, note: "Most congested cluster average density." },
-    { label: "Next Forecast", value: `${data.forecast[data.forecast.length - 1].predicted_density}`, note: "LSTM-generated density outlook." },
-    { label: "Cluster Count", value: `${data.clusters.length}`, note: "Operational traffic segments discovered by KMeans." },
+    { label: "Avg Traffic Density", value: avgDensity, note: "Mean traffic density across all clusters." },
+    { label: "Avg Speed", value: `${avgSpeed} km/h`, note: "Mean vehicle speed across cluster centroids." },
+    { label: "Peak Cluster Density", value: peakDensity, note: "Highest density recorded in any cluster." },
+    { label: "Total Clusters", value: `${data.clusters.length}`, note: "Number of traffic behaviour groups identified." },
   ]);
 }
 
@@ -171,16 +186,18 @@ async function loadEnergy() {
       {
         type: "bar",
         x: data.building_summary.map((item) => item["Building Type"]),
-        y: data.building_summary.map((item) => item.predicted_energy_demand),
-        marker: { color: ["#63CFEA", "#009CD1", "#48C353", "#79E381"] },
+        y: data.building_summary.map((item) => item["predicted_energy_demand"]),
+        text: data.building_summary.map((item) => item["predicted_energy_demand"].toFixed(2)),
+        textposition: "outside",
+        marker: { color: ["#79E381", "#48C353", "#009CD1", "#63CFEA"] },
       },
     ],
     layout: {
-      title: "Predicted Energy Demand",
+      title: "Predicted Energy Demand by Building Type",
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "#fffdf8",
       xaxis: { title: "Building Type" },
-      yaxis: { title: "Predicted Demand" },
+      yaxis: { title: "Predicted Energy Demand" },
       margin: { t: 52, r: 16, b: 56, l: 56 },
     },
   };
@@ -188,10 +205,10 @@ async function loadEnergy() {
   await plot("chart-primary", consumptionFigure);
   await plot("chart-secondary", demandFigure);
   renderMetrics([
-    { label: "Average Use", value: `${data.summary.average_consumption}`, note: "Baseline mean across all energy records." },
+    { label: "Average Consumption", value: `${data.summary.average_consumption}`, note: "Baseline mean across all energy records." },
     { label: "Peak Demand", value: `${data.summary.predicted_peak_consumption}`, note: "Maximum predicted demand after scaling." },
-    { label: "Building Types", value: `${data.building_summary.length}`, note: "Distinct building classes in the dataset." },
-    { label: "Demand Bias", value: "8%", note: "Demand projection uplift over modeled consumption." },
+    { label: "Building Types", value: `${data.building_summary.length}`, note: "Number of distinct building categories in dataset." },
+    { label: "Top Consuming Type", value: data.building_summary.reduce((a, b) => a["Energy Consumption"] > b["Energy Consumption"] ? a : b)["Building Type"], note: "Building type with highest average energy use." },
   ]);
 }
 
@@ -228,17 +245,19 @@ async function loadPopulation() {
     },
   };
 
-  const secondaryFigure = {
+  const forecastBarFigure = {
     data: [
       {
         type: "bar",
         x: data.forecast.map((item) => item.year),
         y: data.forecast.map((item) => item.predicted_population),
-        marker: { color: "#63CFEA" },
+        text: data.forecast.map((item) => Math.round(item.predicted_population).toLocaleString()),
+        textposition: "outside",
+        marker: { color: ["#79E381", "#48C353", "#009CD1", "#63CFEA", "#79E381"] },
       },
     ],
     layout: {
-      title: "Five-Year Population Forecast",
+      title: "5-Year Population Forecast",
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "#fffdf8",
       xaxis: { title: "Year" },
@@ -248,12 +267,12 @@ async function loadPopulation() {
   };
 
   await plot("chart-primary", primaryFigure);
-  await plot("chart-secondary", secondaryFigure);
+  await plot("chart-secondary", forecastBarFigure);
   renderMetrics([
-    { label: "Latest Estimate", value: `${data.summary.latest_population}`, note: "Current modeled population estimate." },
-    { label: "Forecast End", value: `${data.summary.forecast_population}`, note: "Projected population at the end of the forecast window." },
+    { label: "Latest Estimate", value: `${Math.round(data.summary.latest_population).toLocaleString()}`, note: "Current modeled population estimate." },
     { label: "Growth Rate", value: `${data.summary.growth_rate_percent}%`, note: "Forecast growth across the next five years." },
-    { label: "Observation Batches", value: `${data.historical.length}`, note: "Population cohorts derived from citizen records." },
+    { label: "Forecast Population", value: `${Math.round(data.forecast[data.forecast.length - 1]?.predicted_population || 0).toLocaleString()}`, note: "Predicted population at end of 5-year horizon." },
+    { label: "Historical Years", value: `${data.historical.length}`, note: "Number of years of historical data available." },
   ]);
 }
 
@@ -290,17 +309,18 @@ async function loadAQI() {
     },
   };
 
-  const forecastFigure = {
+  const aqiForecastBarFigure = {
     data: [
       {
         type: "bar",
-        x: data.forecast.slice(0, 10).map((item) => item.Date),
-        y: data.forecast.slice(0, 10).map((item) => item.predicted_aqi),
-        marker: { color: "#009CD1" },
+        x: data.forecast.map((item) => item.Date),
+        y: data.forecast.map((item) => item.predicted_aqi),
+        marker: { color: "#63CFEA" },
+        name: "Predicted AQI",
       },
     ],
     layout: {
-      title: "Near-Term AQI Forecast",
+      title: "30-Day AQI Forecast",
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "#fffdf8",
       xaxis: { title: "Date" },
@@ -310,12 +330,19 @@ async function loadAQI() {
   };
 
   await plot("chart-primary", historyFigure);
-  await plot("chart-secondary", forecastFigure);
+  await plot("chart-secondary", aqiForecastBarFigure);
+
+  const forecastAqiValues = data.forecast.map((f) => f.predicted_aqi);
+  const avgForecastAqi = forecastAqiValues.length
+    ? (forecastAqiValues.reduce((s, v) => s + v, 0) / forecastAqiValues.length).toFixed(2)
+    : "N/A";
+  const maxForecastAqi = forecastAqiValues.length ? Math.max(...forecastAqiValues).toFixed(2) : "N/A";
+
   renderMetrics([
-    { label: "Latest AQI", value: `${data.summary.latest_aqi}`, note: "Latest historical AQI level." },
+    { label: "Latest AQI", value: `${data.summary.latest_aqi}`, note: "Most recent historical AQI reading." },
     { label: "30-Day Outlook", value: `${data.summary.forecast_aqi}`, note: "Predicted AQI at the end of the forecast horizon." },
-    { label: "History Points", value: `${data.historical.length}`, note: "Daily AQI observations after aggregation." },
-    { label: "Forecast Days", value: `${data.forecast.length}`, note: "Days included in the projected air quality horizon." },
+    { label: "Avg Forecast AQI", value: avgForecastAqi, note: "Mean predicted AQI over the 30-day forecast window." },
+    { label: "Peak Forecast AQI", value: maxForecastAqi, note: "Highest predicted AQI during the forecast period." },
   ]);
 }
 

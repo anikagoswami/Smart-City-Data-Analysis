@@ -288,6 +288,8 @@ def traffic_endpoint():
     payload["cluster_points"] = _json_ready_records(
         ANALYTICS["traffic"]["cluster_data"][["traffic_density", "avg_speed", "stress_index", "cluster"]]
     )
+    payload["summary"] = ANALYTICS["traffic"]["summary"]
+    payload["evaluation"] = ANALYTICS["traffic"]["evaluation"]
     return jsonify(payload)
 
 
@@ -296,6 +298,7 @@ def energy_endpoint():
     payload = {
         "summary": ANALYTICS["energy"]["summary"],
         "building_summary": predict_energy(ANALYTICS["energy"]),
+        "evaluation": ANALYTICS["energy"]["evaluation"],
     }
     return jsonify(payload)
 
@@ -306,6 +309,7 @@ def population_endpoint():
         "summary": ANALYTICS["population"]["summary"],
         "historical": _json_ready_records(ANALYTICS["population"]["historical"]),
         "forecast": predict_population(ANALYTICS["population"]),
+        "evaluation": ANALYTICS["population"]["evaluation"],
     }
     return jsonify(payload)
 
@@ -316,6 +320,7 @@ def aqi_endpoint():
         "summary": ANALYTICS["aqi"]["summary"],
         "historical": _json_ready_records(ANALYTICS["aqi"]["historical"]),
         "forecast": predict_aqi(ANALYTICS["aqi"]),
+        "evaluation": ANALYTICS["aqi"]["evaluation"],
     }
     return jsonify(payload)
 
